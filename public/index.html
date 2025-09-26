@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>BOC Telegraphic / PFCA / BFCA Transfer Rates</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #fff; /* White background */
+      color: red;       /* Red text */
+      text-align: center;
+    }
+    h1 {
+      font-size: 2em;
+      margin: 20px 0;
+    }
+    img.logo {
+      max-width: 180px;
+      margin: 20px auto;
+      display: block;
+    }
+    table {
+      margin: auto;
+      border-collapse: collapse;
+      width: 80%;
+      max-width: 600px;
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid red;
+      font-size: 1.2em;
+    }
+    th {
+      background: #f9f9f9;
+      color: red;
+    }
+    #error {
+      color: darkred;
+      margin-top: 20px;
+    }
+    #lastUpdated {
+      margin-top: 15px;
+      font-size: 1em;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <!-- Company Logo -->
+  <img src="images.png" alt="Company Logo" class="logo">
+
+  <h1>💱 BOC Telegraphic / PFCA / BFCA Transfer Rates</h1>
+
+  <table id="rates">
+    <tr>
+      <th>Currency</th>
+      <th>Buy Rate (LKR)</th>
+      <th>Sell Rate (LKR)</th>
+      <th>Average (LKR)</th>
+    </tr>
+  </table>
+
+  <p id="lastUpdated"></p>
+  <div id="error"></div>
+
+  <script>
+    async function loadRates() {
+      try {
+        const res = await fetch("/api/rates");
+        const data = await res.json();
+
+        if (!data.rates) {
+          throw new Error("No rates received");
+        }
+
+        // Show only USD, THB, and JPY
+        const wantedCurrencies = ["USD", "THB", "JPY"];
+
+        let tableHTML = `
+          <tr>
+            <th>Currency</th>
+            <th>Buy Rate (LKR)</th>
+            <th>Sell Rate (LKR)</th>
+            <th>Average (LKR)</th>
+          </tr>
+        `;
+
+        for (const cur of wantedCurrencies) {
+          if (data.rates[cur]) {
+            const values = data.rates[cur];
+            tableHTML += `
+              <tr>
+                <td>${cur}</td>
+                <td>${values.buy}</td>
+                <td>${values.sell}</td>
+                <td>${values.average}</td>
+              </tr>
+            `;
+          }
+        }
+
+        document.getElementById("rates").innerHTML = tableHTML;
+
+        // Show last updated time
+        document.getElementById("lastUpdated").textContent =
+          "Last updated: " + new Date(data.date).toLocaleString();
+
+        document.getElementById("error").textContent = "";
+      } catch (err) {
+        console.error("Error loading rates:", err);
+        document.getElementById("error").textContent =
+          "❌ Failed to load rates";
+      }
+    }
+
+    loadRates();
+    setInterval(loadRates, 5 * 60 * 1000); // refresh every 5 minutes
+  </script>
+</body>
+</html>
+
